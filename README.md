@@ -6,7 +6,7 @@ and a structured **"AI-generated draft · Needs clinician review"** report appea
 patient's record for the doctor to edit and sign off.
 
 Stack: Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind CSS 4 · Supabase Auth
-(Google) + Postgres with RLS · Bolna REST API + webhooks · Vercel.
+(automatic demo sign-in) + Postgres with RLS · Bolna REST API + webhooks · Vercel.
 
 > MVP scope: clinician intake only. No patient accounts, scheduling, billing or EHR integration.
 > The app never orders tests, prescribes, or sends treatment suggestions to patients.
@@ -17,7 +17,7 @@ Stack: Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind CSS 4
 
 1. [How it works](#how-it-works)
 2. [Local setup (mock calls)](#local-setup-mock-calls)
-3. [Supabase and Google sign-in](#supabase-and-google-sign-in)
+3. [Supabase setup](#supabase-setup)
 4. [Provision the first clinician](#provision-the-first-clinician)
 5. [Connect the real Bolna agent](#connect-the-real-bolna-agent)
 6. [Browser test widget](#browser-test-widget)
@@ -31,7 +31,7 @@ Stack: Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind CSS 4
 ## How it works
 
 ```
-Doctor ──Google──▶ Supabase Auth ──▶ active clinicians row? ──no──▶ /no-access
+Visitor ──auto sign-in as demo doctor──▶ Supabase Auth ──▶ active clinicians row?
                                         │yes
 Add patient + questions ──▶ patients (RLS, owner from session)
 Start intake call (consent confirmed) ──▶ call_attempts row 'requested' + questions snapshot
@@ -70,55 +70,35 @@ After provisioning yourself (below), load synthetic demo data:
 psql "$DATABASE_URL" -f supabase/seed.sql   # seeds every active clinician without patients
 ```
 
-## Supabase and Google sign-in
+## Supabase setup
 
-### 1. Google Cloud OAuth client
-1. In Google Cloud Console, open **APIs & Services → OAuth consent screen**. Configure it as
-   *External* (or *Internal* for a Workspace clinic) and add the `openid`, `email` and
-   `profile` scopes.
-2. Go to **Credentials → Create credentials → OAuth client ID → Web application**.
-3. **Authorized JavaScript origins:** your app origins (`http://localhost:3000`,
-   `https://<prod-domain>`).
-4. **Authorized redirect URIs:** the callback URL that Supabase shows on its Google provider
-   page: `https://<project-ref>.supabase.co/auth/v1/callback` (for local CLI:
-   `http://127.0.0.1:54321/auth/v1/callback`). This is Supabase's URL, not the app's.
-
-### 2. Supabase dashboard
-1. **Authentication → Sign In / Providers → Google:** enable it and paste the client ID and
-   secret.
-2. **Authentication → URL Configuration:**
-   - **Site URL:** the production Vercel domain, e.g. `https://clinic-intake.vercel.app`.
-   - **Redirect URLs:** add
-     - `http://localhost:3000/auth/callback`
-     - `https://<prod-domain>/auth/callback`
-     - approved previews only, e.g. `https://clinic-intake-git-*-<team>.vercel.app/auth/callback`
-3. **Project Settings → API Keys:** copy the publishable key to
+1. **Project Settings → API Keys:** copy the publishable key to
    `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and the secret key to `SUPABASE_SECRET_KEY`
    (server only).
+2. **Authentication → Sign In / Providers → Email:** keep it enabled, and turn **off**
+   "Allow new users to sign up". Accounts are created only by the provisioning script below.
+3. **Authentication → URL Configuration → Site URL:** the production domain.
+4. Apply the migration: paste `supabase/migrations/20261219000001_clinic_intake.sql` into the
+   SQL editor, or run `npx supabase db push --linked`.
 
-The app uses `@supabase/ssr` cookie sessions with the PKCE flow: `signInWithOAuth` →
-Google → Supabase → `/auth/callback?code=…` → `exchangeCodeForSession`. The post-login path
-must be relative (`safeNextPath`), and the redirect origin must be a trusted app origin
-(`NEXT_PUBLIC_SITE_URL`, localhost in development, the Vercel deployment URL, or
-`ADDITIONAL_TRUSTED_ORIGINS`). Every private page, server action and API route verifies the
-JWT on the server with `getClaims()` and then requires an **active** row in `clinicians`.
+**Demo mode, no login screen.** The proxy (`src/lib/supabase/proxy.ts`) signs every visitor
+in as the clinician named by `DEMO_CLINICIAN_EMAIL` / `DEMO_CLINICIAN_PASSWORD` (server-only
+env vars). RLS and per-clinician ownership still apply underneath, but **anyone who can open
+the URL acts as that doctor**, so use synthetic patients only, and don't set `BOLNA_MODE=live`
+on a public deployment unless you're comfortable with anyone placing calls.
 
 ## Provision the first clinician
 
-Google sign-in only proves identity. Access comes from a server-managed `clinicians` row that
-users cannot create or activate (RLS plus column grants; see the migration). To provision:
+A password only proves identity. Access comes from a server-managed `clinicians` row that
+users cannot create or activate (RLS plus column grants; see the migration). Create the
+demo account and activate it in one step, server-side with the secret key from `.env.local`:
 
-1. Have the doctor open the app and click **Continue with Google** once. They'll land on
-   "Your account isn't activated yet", and their `auth.users` row now exists.
-2. In the Supabase SQL editor (runs as the database owner), run:
-
-```sql
-insert into public.clinicians (id, email, full_name, clinic_name, active)
-select id, email, 'Dr. Priya Rao', 'Rao Family Clinic', true
-from auth.users
-where email = 'doctor@example.com'
-on conflict (id) do update set active = true;
+```bash
+npm run clinician:create -- demo.doctor@example.com "a-strong-password" "Dr. Ananya Mehta" "Mehta Family Clinic"
+# then put the same email and password in DEMO_CLINICIAN_EMAIL / DEMO_CLINICIAN_PASSWORD
 ```
+
+Running it again for an existing email resets the password and re-activates the account.
 
 To revoke access, run `update public.clinicians set active = false where email = '…';`. It
 takes effect immediately in RLS, even for existing sessions.
@@ -181,7 +161,7 @@ asks testers to use synthetic details.
    `npx supabase db push --linked`.
 4. Deploy, then set the Bolna webhook to the stable production URL (never a per-deployment
    URL).
-5. Verify on the deployed URL: Google sign-in → no-access page → provision → dashboard → add a
+5. Verify on the deployed URL: provision → open the URL → dashboard → add a
    patient → mock call (temporarily `BOLNA_MODE=mock`) → report → review. Then do one live call
    to a consenting staff phone, and confirm a row appears in `webhook_events` with outcome
    `applied`.
@@ -216,7 +196,7 @@ draft preservation, urgent-first queue ordering, and cross-clinician 404s.
 
 ## Security and privacy model
 
-- **Identity vs access:** Google proves identity; the `clinicians.active` flag (admin-managed)
+- **Identity vs access:** the demo session proves identity; the `clinicians.active` flag (admin-managed)
   grants access. RLS on every table calls `is_active_clinician()`.
 - **Ownership:** an `enforce_owner` trigger sets `owner_id` from `auth.uid()`, so forms never
   carry an owner. Composite foreign keys `(id, owner_id)` stop calls or reports from being

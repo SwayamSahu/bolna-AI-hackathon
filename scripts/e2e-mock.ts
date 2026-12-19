@@ -1,7 +1,7 @@
 /**
  * End-to-end acceptance run against a running app in BOLNA_MODE=mock and a Supabase
  * project (local `supabase start` is ideal). Creates two synthetic clinicians with
- * password logins (test-only; the app itself only offers Google), then exercises the
+ * password logins (separate test clinicians, so cross-clinician isolation is still checked), then exercises the
  * real HTTP routes, RLS and webhook handling.
  *
  *   APP_URL=http://localhost:3000 npx tsx --env-file=.env.local scripts/e2e-mock.ts
@@ -100,10 +100,11 @@ async function main() {
   console.log(`E2E against ${APP}`);
 
   console.log("Auth & access");
-  const anon = await api(null, "/dashboard");
+  const anon = await api(null, "/");
   assert.equal(anon.status, 307);
-  assert.match(anon.headers.get("location") ?? "", /\/login\?next=%2Fdashboard/);
-  ok("anonymous visitor is redirected to /login");
+  assert.match(anon.headers.get("location") ?? "", /\/dashboard$/);
+  assert.match(anon.headers.get("set-cookie") ?? "", /sb-.*auth-token/);
+  ok("a new visitor is signed in as the demo clinician and sent to the dashboard");
   const a = await login(`doctor-a-${run}@example.test`, true);
   const b = await login(`doctor-b-${run}@example.test`, true);
   const stranger = await login(`stranger-${run}@example.test`, false);
@@ -125,10 +126,9 @@ async function main() {
   for (const path of ["/dashboard", `/patients/${p1.id}`]) {
     const res = await api(stranger, path);
     const html = await res.text();
-    assert.ok(res.status === 307 || html.includes("/no-access"), `unprovisioned user not redirected on ${path}`);
     assert.ok(!html.includes(`E2E Synthetic One ${run}`) && !html.includes("+919800001111"), `patient data leaked to unprovisioned user on ${path}`);
   }
-  ok("signed-in but unprovisioned user is sent to /no-access and receives no patient data");
+  ok("a signed-in but unprovisioned user receives no patient data");
 
   console.log("Start calls (idempotent, one active per patient)");
   const consentless = await api(a, `/api/patients/${p1.id}/calls`, { method: "POST", body: JSON.stringify({ idempotencyKey: crypto.randomUUID(), consentConfirmed: false }) });

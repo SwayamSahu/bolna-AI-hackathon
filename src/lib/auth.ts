@@ -1,5 +1,4 @@
 import "server-only";
-import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 
@@ -37,11 +36,12 @@ export const getClinician = cache(async (): Promise<ClinicianResult> => {
   return { kind: "ok", clinician: row as Clinician };
 });
 
-/** For pages and server actions: redirects when the user may not use the dashboard. */
+/** For pages and server actions. The proxy signs every visitor in as the demo clinician. */
 export async function requireClinician(): Promise<Clinician> {
   const result = await getClinician();
-  if (result.kind === "anonymous") redirect("/login");
-  if (result.kind === "not_provisioned") redirect("/no-access");
+  if (result.kind !== "ok") {
+    throw new Error("The demo clinician is missing or inactive. Run `npm run clinician:create` (see README).");
+  }
   return result.clinician;
 }
 

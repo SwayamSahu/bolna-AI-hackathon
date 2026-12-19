@@ -50,9 +50,6 @@ async function UserMenu() {
         </span>
       ) : null}
       <span className="hidden max-w-48 truncate text-sm text-slate-600 md:inline">{clinician.full_name ?? clinician.email}</span>
-      <form action="/auth/signout" method="post">
-        <button className="rounded-md px-2 py-1 text-sm text-slate-600 hover:bg-slate-100">Sign out</button>
-      </form>
     </>
   );
 }
