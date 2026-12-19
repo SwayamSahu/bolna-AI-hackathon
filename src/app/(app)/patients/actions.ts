@@ -1,5 +1,6 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -50,7 +51,7 @@ const PatientSchema = z.object({
   save_as_set_name: optionalText(120),
 });
 
-const FIELDS = ["full_name", "country", "phone", "age", "preferred_language", "appointment_date", "visit_reason", "clinician_notes", "question_set_id", "questions", "save_as_set_name"];
+const FIELDS = ["call_now", "call_consent", "full_name", "country", "phone", "age", "preferred_language", "appointment_date", "visit_reason", "clinician_notes", "question_set_id", "questions", "save_as_set_name"];
 
 function rawValues(formData: FormData): Record<string, string> {
   return Object.fromEntries(FIELDS.map((k) => [k, String(formData.get(k) ?? "").slice(0, 20000)]));
@@ -60,7 +61,7 @@ function parse(formData: FormData) {
   return PatientSchema.safeParse(rawValues(formData));
 }
 
-async function buildRecord(formData: FormData): Promise<{ record?: Record<string, unknown>; saveAs?: string | null; state?: PatientFormState }> {
+async function buildRecord(formData: FormData): Promise<{ record?: Record<string, unknown>; saveAs?: string | null; callNow?: boolean; state?: PatientFormState }> {
   const parsed = parse(formData);
   if (!parsed.success) {
     const errors: Record<string, string> = {};
@@ -80,8 +81,21 @@ async function buildRecord(formData: FormData): Promise<{ record?: Record<string
   const clean = sanitizeQuestions(questions);
   if (clean.length === 0) return { state: { ok: false, errors: { questions: "Add at least one question." }, message: "Please fix the highlighted fields.", values: rawValues(formData) } };
 
+  const callNow = formData.get("call_now") === "on";
+  if (callNow && formData.get("call_consent") !== "on") {
+    return {
+      state: {
+        ok: false,
+        errors: { call_consent: "Confirm the patient agreed to the call, or untick “Call now”." },
+        message: "Please fix the highlighted fields.",
+        values: rawValues(formData),
+      },
+    };
+  }
+
   // owner_id is intentionally absent: the database sets it from the session.
   return {
+    callNow,
     record: {
       full_name: v.full_name,
       phone_e164: phone.e164,
@@ -103,9 +117,18 @@ async function maybeSaveQuestionSet(supabase: Awaited<ReturnType<typeof createCl
   return data?.id ?? null;
 }
 
+/** Places the intake call right after a save when "Call now" was ticked (consent already checked). */
+async function afterSave(clinician: Awaited<ReturnType<typeof requireClinician>>, patientId: string, callNow: boolean | undefined): Promise<never> {
+  if (!callNow) redirect(`/patients/${patientId}?saved=1`);
+  const result = await startIntakeCall(clinician, { patientId, idempotencyKey: randomUUID(), consentConfirmed: true });
+  revalidatePath(`/patients/${patientId}`);
+  if (result.ok) redirect(`/patients/${patientId}?call=started`);
+  redirect(`/patients/${patientId}?call_error=${encodeURIComponent(result.error.slice(0, 300))}`);
+}
+
 export async function createPatient(_prev: PatientFormState, formData: FormData): Promise<PatientFormState> {
-  await requireClinician();
-  const { record, saveAs, state } = await buildRecord(formData);
+  const clinician = await requireClinician();
+  const { record, saveAs, callNow, state } = await buildRecord(formData);
   if (!record) return state!;
   const supabase = await createClient();
   const setId = await maybeSaveQuestionSet(supabase, saveAs, record.questions);
@@ -113,12 +136,12 @@ export async function createPatient(_prev: PatientFormState, formData: FormData)
   const { data, error } = await supabase.from("patients").insert(record).select("id").single();
   if (error || !data) return { ok: false, message: "Couldn't save the patient. Please try again.", values: rawValues(formData) };
   revalidatePath("/dashboard");
-  redirect(`/patients/${data.id}?saved=1`);
+  return afterSave(clinician, data.id, callNow);
 }
 
 export async function updatePatient(patientId: string, _prev: PatientFormState, formData: FormData): Promise<PatientFormState> {
-  await requireClinician();
-  const { record, saveAs, state } = await buildRecord(formData);
+  const clinician = await requireClinician();
+  const { record, saveAs, callNow, state } = await buildRecord(formData);
   if (!record) return state!;
   const supabase = await createClient();
   const setId = await maybeSaveQuestionSet(supabase, saveAs, record.questions);
@@ -127,7 +150,7 @@ export async function updatePatient(patientId: string, _prev: PatientFormState, 
   if (error || !data) return { ok: false, message: "Couldn't save changes. Please try again.", values: rawValues(formData) };
   revalidatePath(`/patients/${patientId}`);
   revalidatePath("/dashboard");
-  redirect(`/patients/${patientId}?saved=1`);
+  return afterSave(clinician, patientId, callNow);
 }
 
 export async function startCallAction(input: {

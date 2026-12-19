@@ -18,7 +18,9 @@ export type BolnaMode = "mock" | "live";
 
 /** Previews always use mock calls unless explicitly overridden. */
 export function bolnaMode(): BolnaMode {
-  const configured = process.env.BOLNA_MODE === "live" ? "live" : "mock";
+  // Tolerate pasted values such as "live ", "Live" or "\"live\"".
+  const raw = (process.env.BOLNA_MODE ?? "").trim().replace(/^["']|["']$/g, "").toLowerCase();
+  const configured = raw === "live" ? "live" : "mock";
   if (process.env.VERCEL_ENV === "preview" && process.env.ALLOW_LIVE_CALLS_IN_PREVIEW !== "true") {
     return "mock";
   }

@@ -93,6 +93,10 @@ async function PatientDetail({ params, searchParams }: { params: Promise<{ id: s
   return (
     <div className="space-y-5">
       {sp.saved ? <Alert tone="success">Patient saved. Start the intake call when you&apos;re ready.</Alert> : null}
+      {sp.call === "started" ? <Alert tone="success">Patient saved and the intake call is being placed. Status updates below; the report appears when the call ends.</Alert> : null}
+      {typeof sp.call_error === "string" ? (
+        <Alert tone="danger">Patient saved, but the call couldn&apos;t start: {sp.call_error.slice(0, 300)}</Alert>
+      ) : null}
       {activeIds.length ? <ActiveCallsRefresher attemptIds={activeIds} /> : null}
 
       <div className="flex flex-wrap items-start justify-between gap-3">

@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { bolnaForExecution, bolnaForNewCall, isMockExecutionId } from "@/lib/bolna";
-import { mapExecution } from "@/lib/bolna/status";
+import { mapExecution, TERMINAL_RANK } from "@/lib/bolna/status";
 import type { BolnaExecution } from "@/lib/bolna/types";
 import { findIntakeRef } from "@/lib/bolna/user-data";
 import { serverEnv } from "@/lib/env";
@@ -74,7 +74,8 @@ export async function applyExecution(admin: Admin, exec: BolnaExecution): Promis
     p_rank: mapped.rank,
     p_bolna_status: String(exec.status),
     p_bolna_updated_at: exec.updated_at ?? null,
-    p_detail: mapped.detail,
+    // "" (not null) clears an earlier interim note such as "waiting for final data".
+    p_detail: mapped.detail ?? (mapped.rank >= TERMINAL_RANK ? "" : null),
     p_started_at: mapped.rank >= 3 ? exec.created_at ?? null : null,
     p_ended_at: mapped.rank >= 10 ? exec.updated_at ?? new Date().toISOString() : null,
     p_duration_seconds: toInt(exec.conversation_duration ?? exec.telephony_data?.duration),

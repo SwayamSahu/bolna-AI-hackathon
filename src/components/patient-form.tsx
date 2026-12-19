@@ -74,15 +74,36 @@ export function PatientForm({ action, initial, sets, cancelHref }: { action: Act
         <QuestionEditor initialQuestions={initial?.questions ?? []} initialSetId={initial?.question_set_id ?? null} sets={sets} error={e.questions} />
       </Card>
 
+      <Card className="space-y-3 p-4 sm:p-6">
+        <h2 className="text-sm font-semibold text-slate-900">Intake call</h2>
+        <label className="flex items-start gap-2 text-sm text-slate-800">
+          <input
+            type="checkbox"
+            name="call_now"
+            defaultChecked={v ? v.call_now === "on" : !initial}
+            className="mt-0.5 size-4 rounded border-slate-300"
+          />
+          <span>
+            <span className="font-medium">Call the patient now</span>
+            <span className="block text-xs text-slate-500">The voice agent phones this number as soon as you save, and the report appears on the patient&apos;s page.</span>
+          </span>
+        </label>
+        <label className="flex items-start gap-2 rounded-lg border border-slate-200 p-3 text-sm text-slate-800">
+          <input type="checkbox" name="call_consent" defaultChecked={v?.call_consent === "on"} className="mt-0.5 size-4 rounded border-slate-300" />
+          <span>I confirm the patient agreed to receive an automated intake call at this number.</span>
+        </label>
+        {e.call_consent ? <p className="text-xs text-red-700">{e.call_consent}</p> : null}
+      </Card>
+
       <div className="flex flex-wrap items-center justify-end gap-2">
         <Link href={cancelHref} className={buttonClass("ghost")}>
           Cancel
         </Link>
         <Button type="submit" disabled={pending}>
-          {pending ? "Saving…" : "Save patient"}
+          {pending ? "Saving…" : "Save"}
         </Button>
       </div>
-      <p className="text-right text-xs text-slate-500">Saving does not call the patient. You&apos;ll start the intake call separately.</p>
+      <p className="text-right text-xs text-slate-500">Untick “Call now” to save without calling. You can start the call later from the patient&apos;s page.</p>
     </form>
   );
 }
