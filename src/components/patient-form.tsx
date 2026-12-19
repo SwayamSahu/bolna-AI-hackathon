@@ -1,10 +1,11 @@
 "use client";
 
-import { getCountries, getCountryCallingCode, parsePhoneNumberWithError, type CountryCode } from "libphonenumber-js/min";
+import { parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js/mobile";
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import type { PatientFormState } from "@/app/(app)/patients/actions";
 import type { Question } from "@/lib/questions";
+import { PhoneField } from "./phone-field";
 import { QuestionEditor, type QuestionSetOption } from "./question-editor";
 import { Alert, Button, buttonClass, Card, Field, inputClass } from "./ui";
 
@@ -25,11 +26,9 @@ type Action = (prev: PatientFormState, formData: FormData) => Promise<PatientFor
 export function PatientForm({ action, initial, sets, cancelHref }: { action: Action; initial?: PatientInitial; sets: QuestionSetOption[]; cancelHref: string }) {
   const [state, formAction, pending] = useActionState(action, { ok: true });
   const e = state.errors ?? {};
-
-  const parsed = splitPhone(initial?.phone_e164);
-  const [country, setCountry] = useState<CountryCode>(parsed.country);
-
-  const countries = countryOptions();
+  // After a failed save React resets the form; re-fill it with what was submitted.
+  const v = state.values;
+  const parsed = v ? { country: (v.country || "IN") as CountryCode, national: v.phone ?? "" } : splitPhone(initial?.phone_e164);
 
   return (
     <form action={formAction} className="space-y-6" noValidate>
@@ -40,44 +39,32 @@ export function PatientForm({ action, initial, sets, cancelHref }: { action: Act
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <Field label="Full name" htmlFor="full_name" required error={e.full_name}>
-              <input id="full_name" name="full_name" defaultValue={initial?.full_name} required maxLength={200} autoComplete="off" className={inputClass} />
+              <input id="full_name" name="full_name" defaultValue={v?.full_name ?? initial?.full_name} required maxLength={200} autoComplete="off" className={inputClass} />
             </Field>
           </div>
           <div className="sm:col-span-2">
-            <Field label="Mobile number" htmlFor="phone" required error={e.phone} hint="Saved in international format (E.164).">
-              <div className="flex gap-2">
-                <label htmlFor="country" className="sr-only">
-                  Country
-                </label>
-                <select id="country" name="country" value={country} onChange={(ev) => setCountry(ev.target.value as CountryCode)} className={`${inputClass} w-36 shrink-0`}>
-                  {countries.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.code} +{c.dial} {c.name}
-                    </option>
-                  ))}
-                </select>
-                <input id="phone" name="phone" type="tel" inputMode="tel" defaultValue={parsed.national} required placeholder="98765 43210" autoComplete="off" className={inputClass} />
-              </div>
+            <Field label="Mobile number" htmlFor="phone" required>
+              <PhoneField key={`${parsed.country}:${parsed.national}`} defaultCountry={parsed.country} defaultNumber={parsed.national} serverError={e.phone} />
             </Field>
           </div>
           <Field label="Age" htmlFor="age" error={e.age}>
-            <input id="age" name="age" type="number" min={0} max={130} defaultValue={initial?.age ?? ""} className={inputClass} />
+            <input id="age" name="age" type="number" min={0} max={130} defaultValue={v?.age ?? initial?.age ?? ""} className={inputClass} />
           </Field>
           <Field label="Preferred language" htmlFor="preferred_language">
-            <select id="preferred_language" name="preferred_language" defaultValue={initial?.preferred_language ?? "en"} className={inputClass}>
+            <select id="preferred_language" name="preferred_language" defaultValue={v?.preferred_language ?? initial?.preferred_language ?? "en"} className={inputClass}>
               <option value="en">English</option>
               <option value="hi">Hindi</option>
             </select>
           </Field>
           <Field label="Appointment date" htmlFor="appointment_date" error={e.appointment_date}>
-            <input id="appointment_date" name="appointment_date" type="date" defaultValue={initial?.appointment_date ?? ""} className={inputClass} />
+            <input id="appointment_date" name="appointment_date" type="date" defaultValue={v?.appointment_date ?? initial?.appointment_date ?? ""} className={inputClass} />
           </Field>
           <Field label="Reason for visit" htmlFor="visit_reason" error={e.visit_reason}>
-            <input id="visit_reason" name="visit_reason" defaultValue={initial?.visit_reason ?? ""} maxLength={1000} className={inputClass} />
+            <input id="visit_reason" name="visit_reason" defaultValue={v?.visit_reason ?? initial?.visit_reason ?? ""} maxLength={1000} className={inputClass} />
           </Field>
           <div className="sm:col-span-2">
             <Field label="Private clinician notes" htmlFor="clinician_notes" hint="Only visible in this dashboard. Never sent to the voice agent or the patient." error={e.clinician_notes}>
-              <textarea id="clinician_notes" name="clinician_notes" rows={3} maxLength={5000} defaultValue={initial?.clinician_notes ?? ""} className={inputClass} />
+              <textarea id="clinician_notes" name="clinician_notes" rows={3} maxLength={5000} defaultValue={v?.clinician_notes ?? initial?.clinician_notes ?? ""} className={inputClass} />
             </Field>
           </div>
         </div>
@@ -102,20 +89,6 @@ export function PatientForm({ action, initial, sets, cancelHref }: { action: Act
 
 function splitPhone(e164: string | undefined): { country: CountryCode; national: string } {
   if (!e164) return { country: "IN", national: "" };
-  try {
-    const p = parsePhoneNumberWithError(e164);
-    return { country: (p.country ?? "IN") as CountryCode, national: p.nationalNumber };
-  } catch {
-    return { country: "IN", national: e164 };
-  }
-}
-
-let cachedCountries: { code: CountryCode; name: string; dial: string }[] | null = null;
-function countryOptions() {
-  if (cachedCountries) return cachedCountries;
-  const names = new Intl.DisplayNames(["en"], { type: "region" });
-  cachedCountries = getCountries()
-    .map((c) => ({ code: c, name: names.of(c) ?? c, dial: getCountryCallingCode(c) }))
-    .sort((a, b) => (a.code === "IN" ? -1 : b.code === "IN" ? 1 : a.name.localeCompare(b.name)));
-  return cachedCountries;
+  const p = parsePhoneNumberFromString(e164);
+  return p ? { country: (p.country ?? "IN") as CountryCode, national: p.formatNational() } : { country: "IN", national: e164 };
 }

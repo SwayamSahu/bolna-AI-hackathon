@@ -1,0 +1,191 @@
+{
+  "Clinic Intake": {
+    "call_outcome": {
+      "subjective": null,
+      "objective": "completed",
+      "confidence": 0.95,
+      "confidence_label": "High",
+      "reasoning_subjective": null,
+      "reasoning_objective": "The patient confirmed identity, consented to proceed, and answered all questions until the agent's closing statement.",
+      "validation": null,
+      "status": "completed",
+      "status_reason": null
+    },
+    "emergency_flag": {
+      "subjective": null,
+      "objective": "No",
+      "confidence": 0.95,
+      "confidence_label": "High",
+      "reasoning_subjective": null,
+      "reasoning_objective": "The patient reported only a moderate headache with no mention of acute emergency symptoms such as sudden severe headache, vision changes, or neurological deficits.",
+      "validation": null,
+      "status": "completed",
+      "status_reason": null
+    },
+    "visit_reason": {
+      "subjective": "Headache on the left side lasting about two weeks.",
+      "objective": null,
+      "confidence": 0.95,
+      "confidence_label": "High",
+      "reasoning_subjective": "Patient explicitly stated the main reason for visit as a two-week left-sided headache.",
+      "reasoning_objective": null,
+      "validation": null,
+      "status": "completed",
+      "status_reason": null
+    },
+    "summary": {
+      "subjective": "The patient reports a moderate headache localized to the left side for approximately two weeks that interferes with her concentration at work. She has a known allergy to penicillin causing a rash and is currently taking paracetamol 500 mg twice daily for symptom relief.",
+      "objective": null,
+      "confidence": 0.95,
+      "confidence_label": "High",
+      "reasoning_subjective": "The summary includes timeline, symptom description, severity, allergies, and current medications as directly reported by the patient.",
+      "reasoning_objective": null,
+      "validation": null,
+      "status": "completed",
+      "status_reason": null
+    },
+    "symptom_timeline": {
+      "subjective": "Symptoms started about two weeks ago and have persisted since then; no mention of change in frequency or severity over time.",
+      "objective": null,
+      "confidence": 0.95,
+      "confidence_label": "High",
+      "reasoning_subjective": "The patient gave a clear onset as two weeks ago and did not mention any progression or improvement.",
+      "reasoning_objective": null,
+      "validation": null,
+      "status": "completed",
+      "status_reason": null
+    },
+    "severity_patient_words": {
+      "subjective": "Severity rated as six out of ten; patient noted it makes focusing at work difficult.",
+      "objective": null,
+      "confidence": 0.95,
+      "confidence_label": "High",
+      "reasoning_subjective": "Patient provided a numeric severity rating and described functional impact.",
+      "reasoning_objective": null,
+      "validation": null,
+      "status": "completed",
+      "status_reason": null
+    },
+    "relevant_history": {
+      "subjective": "",
+      "objective": null,
+      "confidence": 0.8,
+      "confidence_label": "High",
+      "reasoning_subjective": "No past conditions, surgeries, or prior episodes were mentioned in the transcript.",
+      "reasoning_objective": null,
+      "validation": null,
+      "status": "completed",
+      "status_reason": null
+    },
+    "allergies": {
+      "subjective": "Penicillin causes a rash.",
+      "objective": null,
+      "confidence": 0.95,
+      "confidence_label": "High",
+      "reasoning_subjective": "Patient specifically stated an allergy to penicillin with a rash reaction.",
+      "reasoning_objective": null,
+      "validation": null,
+      "status": "completed",
+      "status_reason": null
+    },
+    "medications_text": {
+      "subjective": "Paracetamol 500 milligrams, twice a day.",
+      "objective": null,
+      "confidence": 0.95,
+      "confidence_label": "High",
+      "reasoning_subjective": "Patient directly reported medication name, dose, and frequency.",
+      "reasoning_objective": null,
+      "validation": null,
+      "status": "completed",
+      "status_reason": null
+    },
+    "identity_confirmed": {
+      "subjective": null,
+      "objective": "Yes",
+      "confidence": 1,
+      "confidence_label": "High",
+      "reasoning_subjective": null,
+      "reasoning_objective": "Patient confirmed their identity as Asha at call start.",
+      "validation": null,
+      "status": "completed",
+      "status_reason": null
+    },
+    "consent_given": {
+      "subjective": null,
+      "objective": "Yes",
+      "confidence": 1,
+      "confidence_label": "High",
+      "reasoning_subjective": null,
+      "reasoning_objective": "Patient agreed to proceed with intake questions when asked.",
+      "validation": null,
+      "status": "completed",
+      "status_reason": null
+    },
+    "language": {
+      "subjective": null,
+      "objective": "en",
+      "confidence": 1,
+      "confidence_label": "High",
+      "reasoning_subjective": null,
+      "reasoning_objective": "The full conversation was conducted in English without code-switching.",
+      "validation": null,
+      "status": "completed",
+      "status_reason": null
+    },
+    "question_answers": {
+      "subjective": "Q: What is the main reason for your visit? || A: Headache on the left side for about two weeks || QUOTE: \"I've had a headache on the left side for about two weeks.\"; Q: How bad is it, from 0 to 10? || A: Six out of ten || QUOTE: \"Around six out of ten, it's hard to focus at work.\"; Q: Any allergies? || A: Penicillin rash || QUOTE: \"Penicillin gives me a rash.\"; Q: Which medicines are you taking? || A: Paracetamol 500 mg twice a day || QUOTE: \"Paracetamol 500 milligrams, twice a day.\"",
+      "objective": null,
+      "confidence": 0.95,
+      "confidence_label": "High",
+      "reasoning_subjective": "All standard intake questions were asked and fully answered by the patient.",
+      "reasoning_objective": null,
+      "validation": null,
+      "status": "completed",
+      "status_reason": null
+    },
+    "emergency_details": {
+      "subjective": "",
+      "objective": null,
+      "confidence": 0.95,
+      "confidence_label": "High",
+      "reasoning_subjective": "No emergency symptoms such as chest pain, breathing difficulty, or severe neurological signs were reported.",
+      "reasoning_objective": null,
+      "validation": null,
+      "status": "completed",
+      "status_reason": null
+    },
+    "priority_flags": {
+      "subjective": "",
+      "objective": null,
+      "confidence": 0.95,
+      "confidence_label": "High",
+      "reasoning_subjective": "No red flags or worsening symptoms were noted in the patient's answers.",
+      "reasoning_objective": null,
+      "validation": null,
+      "status": "completed",
+      "status_reason": null
+    },
+    "contradictions": {
+      "subjective": "",
+      "objective": null,
+      "confidence": 1,
+      "confidence_label": "High",
+      "reasoning_subjective": "No contradictions were present in the patient's statements.",
+      "reasoning_objective": null,
+      "validation": null,
+      "status": "completed",
+      "status_reason": null
+    },
+    "clarify_questions": {
+      "subjective": "",
+      "objective": null,
+      "confidence": 0.8,
+      "confidence_label": "High",
+      "reasoning_subjective": "No further clarifications were indicated from the transcript but a detailed headache history might be useful in the medical visit.",
+      "reasoning_objective": null,
+      "validation": null,
+      "status": "completed",
+      "status_reason": null
+    }
+  }
+}

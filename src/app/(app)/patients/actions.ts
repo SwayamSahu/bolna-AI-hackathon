@@ -9,7 +9,7 @@ import { normalizePhone } from "@/lib/phone";
 import { sanitizeQuestions } from "@/lib/questions";
 import { createClient } from "@/lib/supabase/server";
 
-export type PatientFormState = { ok: boolean; message?: string; errors?: Record<string, string> };
+export type PatientFormState = { ok: boolean; message?: string; errors?: Record<string, string>; values?: Record<string, string> };
 
 const optionalText = (max: number) =>
   z
@@ -50,14 +50,14 @@ const PatientSchema = z.object({
   save_as_set_name: optionalText(120),
 });
 
+const FIELDS = ["full_name", "country", "phone", "age", "preferred_language", "appointment_date", "visit_reason", "clinician_notes", "question_set_id", "questions", "save_as_set_name"];
+
+function rawValues(formData: FormData): Record<string, string> {
+  return Object.fromEntries(FIELDS.map((k) => [k, String(formData.get(k) ?? "").slice(0, 20000)]));
+}
+
 function parse(formData: FormData) {
-  const raw = Object.fromEntries(
-    ["full_name", "country", "phone", "age", "preferred_language", "appointment_date", "visit_reason", "clinician_notes", "question_set_id", "questions", "save_as_set_name"].map((k) => [
-      k,
-      (formData.get(k) as string | null) ?? "",
-    ]),
-  );
-  return PatientSchema.safeParse(raw);
+  return PatientSchema.safeParse(rawValues(formData));
 }
 
 async function buildRecord(formData: FormData): Promise<{ record?: Record<string, unknown>; saveAs?: string | null; state?: PatientFormState }> {
@@ -65,11 +65,11 @@ async function buildRecord(formData: FormData): Promise<{ record?: Record<string
   if (!parsed.success) {
     const errors: Record<string, string> = {};
     for (const issue of parsed.error.issues) errors[String(issue.path[0])] ??= issue.message;
-    return { state: { ok: false, errors, message: "Please fix the highlighted fields." } };
+    return { state: { ok: false, errors, message: "Please fix the highlighted fields.", values: rawValues(formData) } };
   }
   const v = parsed.data;
   const phone = normalizePhone(v.phone, v.country);
-  if (!phone.ok) return { state: { ok: false, errors: { phone: phone.error }, message: "Please fix the highlighted fields." } };
+  if (!phone.ok) return { state: { ok: false, errors: { phone: phone.error }, message: "Please fix the highlighted fields.", values: rawValues(formData) } };
 
   let questions: unknown = [];
   try {
@@ -78,7 +78,7 @@ async function buildRecord(formData: FormData): Promise<{ record?: Record<string
     /* fallthrough */
   }
   const clean = sanitizeQuestions(questions);
-  if (clean.length === 0) return { state: { ok: false, errors: { questions: "Add at least one question." }, message: "Please fix the highlighted fields." } };
+  if (clean.length === 0) return { state: { ok: false, errors: { questions: "Add at least one question." }, message: "Please fix the highlighted fields.", values: rawValues(formData) } };
 
   // owner_id is intentionally absent: the database sets it from the session.
   return {
@@ -111,7 +111,7 @@ export async function createPatient(_prev: PatientFormState, formData: FormData)
   const setId = await maybeSaveQuestionSet(supabase, saveAs, record.questions);
   if (setId) record.question_set_id = setId;
   const { data, error } = await supabase.from("patients").insert(record).select("id").single();
-  if (error || !data) return { ok: false, message: "Couldn't save the patient. Please try again." };
+  if (error || !data) return { ok: false, message: "Couldn't save the patient. Please try again.", values: rawValues(formData) };
   revalidatePath("/dashboard");
   redirect(`/patients/${data.id}?saved=1`);
 }
@@ -124,7 +124,7 @@ export async function updatePatient(patientId: string, _prev: PatientFormState, 
   const setId = await maybeSaveQuestionSet(supabase, saveAs, record.questions);
   if (setId) record.question_set_id = setId;
   const { data, error } = await supabase.from("patients").update(record).eq("id", patientId).select("id").maybeSingle();
-  if (error || !data) return { ok: false, message: "Couldn't save changes. Please try again." };
+  if (error || !data) return { ok: false, message: "Couldn't save changes. Please try again.", values: rawValues(formData) };
   revalidatePath(`/patients/${patientId}`);
   revalidatePath("/dashboard");
   redirect(`/patients/${patientId}?saved=1`);

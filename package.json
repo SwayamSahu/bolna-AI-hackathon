@@ -10,7 +10,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts",
     "db:test": "bash scripts/db/test-local.sh",
-    "clinician:create": "node --env-file=.env.local --import tsx scripts/create-clinician.ts"
+    "clinician:create": "node --env-file=.env.local --import tsx scripts/create-clinician.ts",
+    "bolna:setup": "node --env-file=.env.local --import tsx scripts/bolna-setup.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

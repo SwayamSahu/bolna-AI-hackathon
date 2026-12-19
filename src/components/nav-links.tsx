@@ -26,7 +26,7 @@ function ActiveLinks() {
 
 function Links({ path }: { path: string }) {
   return (
-    <nav className="-mx-1 flex gap-1 overflow-x-auto text-sm" aria-label="Main">
+    <nav className="-mx-1 flex min-w-0 gap-1 overflow-x-auto text-sm" aria-label="Main">
       {LINKS.map((l) => {
         const active = path === l.href || (l.href !== "/dashboard" && path.startsWith(l.href));
         return (

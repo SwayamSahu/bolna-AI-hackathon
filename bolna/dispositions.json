@@ -1,0 +1,169 @@
+{
+  "category": "Clinic Intake",
+  "model": "gpt-4.1-mini",
+  "dispositions": [
+    {
+      "name": "call_outcome",
+      "question": "How did this pre-appointment intake call end?",
+      "is_objective": true,
+      "objective_options": [
+        {
+          "value": "completed",
+          "condition": "Identity was confirmed and the patient answered the intake questions until the agent's closing (skipped questions still count as completed)."
+        },
+        {
+          "value": "partial",
+          "condition": "The interview started (identity confirmed and the patient agreed) but ended before all questions were covered: the patient had to leave, the line dropped mid-interview, or the agent stopped for an emergency."
+        },
+        {
+          "value": "declined",
+          "condition": "The patient was confirmed but refused or said it was not a good time to continue."
+        },
+        {
+          "value": "wrong_person",
+          "condition": "The person who answered was not the patient, or identity was never confirmed."
+        },
+        {
+          "value": "voicemail",
+          "condition": "The call reached voicemail, an answering machine or an automated message."
+        },
+        {
+          "value": "disconnected",
+          "condition": "The call ended before the interview began for any other reason (silence, hang-up during the greeting, technical problem)."
+        }
+      ]
+    },
+    {
+      "name": "emergency_flag",
+      "question": "Did the patient describe anything that could be a medical emergency (for example chest pain or pressure, difficulty breathing, stroke signs, severe bleeding, fainting, seizure, sudden worst-ever headache, thoughts of self-harm, or a severe allergic reaction)?",
+      "is_objective": true,
+      "objective_options": [
+        {
+          "value": "Yes",
+          "condition": "The patient described at least one possible emergency symptom."
+        },
+        {
+          "value": "No",
+          "condition": "Nothing the patient said sounded like an emergency, or no clinical information was given."
+        }
+      ]
+    },
+    {
+      "name": "visit_reason",
+      "question": "In plain English, what is the main reason for the patient's appointment, as the patient described it? Empty if not discussed.",
+      "is_subjective": true,
+      "subjective_type": "text"
+    },
+    {
+      "name": "summary",
+      "question": "Write a 2-4 sentence neutral English summary of what the patient reported (symptoms, timeline, history, medicines, allergies). No diagnosis, no advice. Empty if the patient gave no clinical information.",
+      "is_subjective": true,
+      "subjective_type": "text"
+    },
+    {
+      "name": "symptom_timeline",
+      "question": "When did the patient's symptoms start, and how have they changed (onset, duration, frequency, course)? Empty if not discussed.",
+      "is_subjective": true,
+      "subjective_type": "text"
+    },
+    {
+      "name": "severity_patient_words",
+      "question": "How did the patient describe the severity and impact of their symptoms, as close to their own words as possible? Empty if not discussed.",
+      "is_subjective": true,
+      "subjective_type": "text"
+    },
+    {
+      "name": "relevant_history",
+      "question": "What related past conditions, surgeries or prior episodes did the patient mention? Empty if none mentioned.",
+      "is_subjective": true,
+      "subjective_type": "text"
+    },
+    {
+      "name": "allergies",
+      "question": "What allergies and reactions did the patient report? Write 'No known allergies' if they said they have none. Empty if not discussed.",
+      "is_subjective": true,
+      "subjective_type": "text"
+    },
+    {
+      "name": "medications_text",
+      "question": "List the medicines the patient said they take, with dose and frequency exactly as stated, separated by semicolons. Empty if not discussed.",
+      "is_subjective": true,
+      "subjective_type": "text"
+    },
+    {
+      "name": "identity_confirmed",
+      "is_objective": true,
+      "objective_options": [
+        {
+          "value": "Yes",
+          "condition": "They confirmed they are the patient."
+        },
+        {
+          "value": "No",
+          "condition": "They said they are someone else, or never confirmed."
+        }
+      ],
+      "question": "Did the person on the call confirm they are the patient the agent asked for?"
+    },
+    {
+      "name": "consent_given",
+      "is_objective": true,
+      "objective_options": [
+        {
+          "value": "Yes",
+          "condition": "The patient agreed to continue."
+        },
+        {
+          "value": "No",
+          "condition": "The patient declined, said it was not a good time, or was never asked."
+        }
+      ],
+      "question": "Did the patient agree to continue with the intake questions?"
+    },
+    {
+      "name": "language",
+      "question": "Which language did the patient mainly speak?",
+      "is_objective": true,
+      "objective_options": [
+        {
+          "value": "en",
+          "condition": "Mostly English."
+        },
+        {
+          "value": "hi",
+          "condition": "Mostly Hindi or Hinglish."
+        }
+      ]
+    },
+    {
+      "name": "question_answers",
+      "question": "For each question the agent asked the patient, write one line in the form: Q: <question in English> || A: <short English answer> || QUOTE: <patient's exact words, max 20 words>. Write A: skipped when the patient declined to answer and A: unclear when the answer could not be understood. Empty if no questions were asked.",
+      "is_subjective": true,
+      "subjective_type": "text"
+    },
+    {
+      "name": "emergency_details",
+      "question": "If the patient described anything that could be a medical emergency, describe it in English in one sentence. Empty otherwise.",
+      "is_subjective": true,
+      "subjective_type": "text"
+    },
+    {
+      "name": "priority_flags",
+      "question": "List anything the doctor should see first (worsening symptoms, red-flag symptoms, safety concerns), separated by semicolons. Empty if none.",
+      "is_subjective": true,
+      "subjective_type": "text"
+    },
+    {
+      "name": "contradictions",
+      "question": "List any places where the patient's answers contradicted each other, separated by semicolons. Empty if none.",
+      "is_subjective": true,
+      "subjective_type": "text"
+    },
+    {
+      "name": "clarify_questions",
+      "question": "List short questions the doctor may want to clarify with the patient at the visit, separated by semicolons. Empty if none.",
+      "is_subjective": true,
+      "subjective_type": "text"
+    }
+  ]
+}

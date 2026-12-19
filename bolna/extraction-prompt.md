@@ -1,5 +1,10 @@
 # Bolna extraction prompt
 
+> **Legacy.** Bolna retired the single-prompt extraction. The app now uses per-field
+> Extractions defined in `dispositions.json` and created by `npm run bolna:setup`. This file
+> and `extraction-schema.json` document the field meanings, and the reader still accepts the
+> old format.
+
 Paste the fenced text into the agent's **Analytics → Extraction** (extraction prompt). Bolna
 returns the result as `extracted_data` on the execution. The app reads it with
 `src/lib/bolna/extracted.ts`, which accepts the keys at the top level **or** nested under a

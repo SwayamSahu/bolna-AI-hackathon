@@ -1,5 +1,8 @@
-// Tolerant reader for the agent's extraction output (see bolna/extraction-schema.json).
-// Bolna returns extracted_data as an object; values can arrive as JSON strings.
+// Tolerant reader for the agent's extraction output.
+// Current Bolna format (bolna/dispositions.json): extracted_data is nested
+//   { "<Category>": { "<extraction name>": { objective, subjective, status, ... } } }
+// and is flattened here into one object. The legacy flat format (bolna/extraction-schema.json,
+// optionally under an "intake" key, values possibly JSON strings) is still accepted.
 
 export type ExtractedMedication = { name: string; dose?: string | null; frequency?: string | null; quote?: string | null };
 export type ExtractedAnswer = {
@@ -107,9 +110,71 @@ function flags(v: unknown): ExtractedFlag[] {
 
 const OUTCOMES: CallOutcome[] = ["completed", "partial", "declined", "wrong_person", "voicemail", "disconnected"];
 
+function isResult(v: unknown): v is Record<string, unknown> {
+  return Boolean(v) && typeof v === "object" && !Array.isArray(v) && ("objective" in (v as object) || "subjective" in (v as object));
+}
+
+/** Flattens Bolna's category → extraction → result shape. Returns null for other shapes. */
+function flattenDispositions(raw: Record<string, unknown>): Record<string, unknown> | null {
+  const out: Record<string, unknown> = {};
+  let found = false;
+  for (const category of Object.values(raw)) {
+    if (!category || typeof category !== "object" || Array.isArray(category)) continue;
+    for (const [name, result] of Object.entries(category as Record<string, unknown>)) {
+      if (!isResult(result)) continue;
+      found = true;
+      if (result.status === "skipped") continue;
+      const value = str(result.objective) ?? str(result.subjective);
+      if (value != null && out[name] == null) out[name] = value;
+    }
+  }
+  return found ? out : null;
+}
+
+const splitList = (v: unknown): string[] =>
+  (str(v) ?? "")
+    .split(/\s*(?:;|\n)\s*/)
+    .map((x) => x.replace(/^[-•*\d.)\s]+/, "").trim())
+    .filter((x) => x && !NOT_REPORTED.test(x));
+
+/** Parses "Q: … || A: … || QUOTE: …" entries (separated by newlines or "; Q:"). */
+function parseAnswers(v: unknown): ExtractedAnswer[] {
+  const text = str(v);
+  if (!text) return [];
+  return text
+    .split(/(?:^|\n|;\s*)(?=Q:)/)
+    .map((chunk) => {
+      const part = (key: string) => chunk.match(new RegExp(`${key}:\\s*([\\s\\S]*?)\\s*(?:\\|\\||$)`))?.[1]?.trim().replace(/;$/, "").trim().replace(/^"|"$/g, "") || null;
+      const question = part("Q");
+      if (!question) return null;
+      const answer = part("A");
+      const low = (answer ?? "").toLowerCase();
+      const status = !answer ? "not_asked" : low.startsWith("skipped") ? "skipped" : low.startsWith("unclear") ? "unclear" : "answered";
+      return { question, answer: status === "answered" ? answer : null, patient_quote: part("QUOTE"), status };
+    })
+    .filter((x): x is NonNullable<typeof x> => Boolean(x));
+}
+
+/** Maps flattened dispositions onto the legacy field names the report builder reads. */
+function fromDispositions(f: Record<string, unknown>): Record<string, unknown> {
+  const outcome = str(f.call_outcome);
+  return {
+    ...f,
+    medications: splitList(f.medications_text).map((name) => ({ name })),
+    question_answers: parseAnswers(f.question_answers),
+    priority_flags: splitList(f.priority_flags).map((text) => ({ text, level: "attention" })),
+    contradictions: splitList(f.contradictions).map((text) => ({ text })),
+    clarify_questions: splitList(f.clarify_questions),
+    interrupted: outcome === "partial",
+  };
+}
+
 export function readExtracted(raw: Record<string, unknown> | null | undefined): ExtractedIntake {
   let src: Record<string, unknown> = {};
-  if (raw && typeof raw === "object") {
+  const flat = raw && typeof raw === "object" ? flattenDispositions(raw) : null;
+  if (flat) {
+    src = fromDispositions(flat);
+  } else if (raw && typeof raw === "object") {
     const nested = maybeJson(raw.intake ?? raw.clinic_intake);
     src = nested && typeof nested === "object" && !Array.isArray(nested) ? (nested as Record<string, unknown>) : raw;
   }

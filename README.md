@@ -105,20 +105,32 @@ takes effect immediately in RLS, even for existing sessions.
 
 ## Connect the real Bolna agent
 
-Do this only after migrations are applied and the mock flow works.
+Do this only after migrations are applied and the mock flow works. One command creates a
+dedicated **Clinic Intake** agent, so your existing agents are never modified:
 
-1. **Agent prompt:** paste [bolna/agent-prompt.md](bolna/agent-prompt.md) into agent
-   `55104447-5665-4a7d-9581-d341f90aaf11` (ask the clinic owner first: it's a live agent).
-2. **Extraction:** paste [bolna/extraction-prompt.md](bolna/extraction-prompt.md) into the
-   agent's extraction settings. The formal shape is in
-   [bolna/extraction-schema.json](bolna/extraction-schema.json).
-3. **Webhook:** set the URL to `https://<prod-domain>/api/webhooks/bolna` for all statuses, and
-   add the header `x-webhook-secret: <BOLNA_WEBHOOK_SECRET>`. Optionally allow-list Bolna's IPs
-   with `BOLNA_WEBHOOK_IP_ALLOWLIST`.
-4. **Env:** set `BOLNA_API_KEY` and `BOLNA_MODE=live` (production only).
-5. In **Settings**, set the clinic name, your name, the recording notice (only if the agent
-   records) and the clinic-approved emergency guidance.
-6. Place one test call to a consenting staff phone, then check the call history and report.
+```bash
+# .env.local: BOLNA_API_KEY, and BOLNA_TEMPLATE_AGENT_ID = an agent whose voice you like
+npm run bolna:setup              # creates the agent + its extractions, prints the new agent id
+# put that id in BOLNA_AGENT_ID and NEXT_PUBLIC_BOLNA_AGENT_ID, then set BOLNA_MODE=live
+npm run bolna:setup -- --test    # runs the extractions on a sample transcript (no call, no cost)
+```
+
+- **What it sets up:** voice, transcriber and telephony copied from the template agent (read
+  only); the prompt and welcome message from [bolna/agent-prompt.md](bolna/agent-prompt.md);
+  and the post-call extractions in [bolna/dispositions.json](bolna/dispositions.json)
+  (Bolna's current *Extractions* feature; results arrive as
+  `extracted_data["Clinic Intake"][name].objective|subjective`).
+- **Changing the prompt or extractions later:** edit those files, then run
+  `npm run bolna:setup -- --update` (add `--extractions-only` to leave the prompt alone).
+- **Webhook (production):** set `BOLNA_WEBHOOK_URL=https://<prod-domain>/api/webhooks/bolna` and
+  `BOLNA_WEBHOOK_SECRET`, then run `--update`; the script sets the URL and the
+  `x-webhook-secret` header. Locally no webhook is needed: open call pages poll Bolna directly.
+  Optionally allow-list Bolna's IPs with `BOLNA_WEBHOOK_IP_ALLOWLIST`.
+- **Caller ID:** without a purchased Bolna number, calls come from Bolna's default number. To use
+  your own, buy one in Bolna and set `BOLNA_FROM_NUMBER`.
+- In **Settings**, set the clinic name, your name, the recording notice (only if the agent
+  records) and the clinic-approved emergency guidance.
+- Place one test call to a consenting staff phone, then check the call history and report.
 
 The per-call variable mapping, endpoints, webhook handling and status table are in
 [bolna/VARIABLES.md](bolna/VARIABLES.md). They were checked against Bolna's public API reference

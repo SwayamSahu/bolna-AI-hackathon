@@ -21,7 +21,14 @@ test("pickTrustedOrigin falls back for untrusted origins", () => {
 
 test("phone numbers normalise to E.164 with India as default", () => {
   assert.deepEqual(normalizePhone("98765 43210"), { ok: true, e164: "+919876543210" });
-  assert.deepEqual(normalizePhone("+44 20 7946 0958", "IN"), { ok: true, e164: "+442079460958" });
+  assert.deepEqual(normalizePhone("+44 7911 123456", "IN"), { ok: true, e164: "+447911123456" });
+  // Pasted and prefixed forms of the same Indian mobile.
+  for (const v of ["+91 98765 43210", "919876543210", "09876543210", "0091 98765-43210", "98765.43210"]) {
+    assert.deepEqual(normalizePhone(v), { ok: true, e164: "+919876543210" }, v);
+  }
+  assert.equal(normalizePhone("011 2345 6789").ok, false, "Indian landline is not a mobile");
+  assert.equal(normalizePhone("98765 4321").ok, false, "9 digits");
+  assert.equal(normalizePhone("98765abc10").ok, false);
   assert.deepEqual(normalizePhone("(201) 555-0123", "US"), { ok: true, e164: "+12015550123" });
   assert.equal(normalizePhone("12345").ok, false);
   assert.equal(normalizePhone("").ok, false);
