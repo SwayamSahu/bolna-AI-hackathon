@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clinic-intake.local/bolna/extraction-schema.json",
+  "title": "Clinic intake extraction (Bolna extracted_data.intake)",
+  "type": "object",
+  "required": ["call_outcome"],
+  "properties": {
+    "call_outcome": { "enum": ["completed", "partial", "declined", "wrong_person", "voicemail", "disconnected"] },
+    "identity_confirmed": { "type": ["boolean", "null"] },
+    "consent_given": { "type": ["boolean", "null"] },
+    "language": { "type": ["string", "null"], "examples": ["en", "hi"] },
+    "visit_reason": { "type": ["string", "null"] },
+    "visit_reason_quote": { "type": ["string", "null"] },
+    "summary": { "type": ["string", "null"], "description": "AI-generated; shown as generated, never as patient words" },
+    "symptom_timeline": { "type": ["string", "null"] },
+    "symptom_timeline_quote": { "type": ["string", "null"] },
+    "severity_patient_words": { "type": ["string", "null"] },
+    "relevant_history": { "type": ["string", "null"] },
+    "relevant_history_quote": { "type": ["string", "null"] },
+    "allergies": { "type": ["string", "null"] },
+    "allergies_quote": { "type": ["string", "null"] },
+    "medications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string" },
+          "dose": { "type": ["string", "null"] },
+          "frequency": { "type": ["string", "null"] },
+          "quote": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "question_answers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "question_id": { "type": ["string", "null"] },
+          "answer": { "type": ["string", "null"] },
+          "patient_quote": { "type": ["string", "null"] },
+          "status": { "enum": ["answered", "skipped", "unclear", "not_asked", null] }
+        }
+      }
+    },
+    "emergency_flag": { "type": ["boolean", "null"] },
+    "emergency_details": { "type": ["string", "null"] },
+    "emergency_quote": { "type": ["string", "null"] },
+    "priority_flags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["text"],
+        "properties": {
+          "text": { "type": "string" },
+          "quote": { "type": ["string", "null"] },
+          "level": { "enum": ["urgent", "attention", null] }
+        }
+      }
+    },
+    "contradictions": {
+      "type": "array",
+      "items": { "type": "object", "required": ["text"], "properties": { "text": { "type": "string" }, "quote": { "type": ["string", "null"] } } }
+    },
+    "clarify_questions": { "type": "array", "items": { "type": "string" } },
+    "interrupted": { "type": ["boolean", "null"] }
+  }
+}
